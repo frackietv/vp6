@@ -14,7 +14,7 @@ from vp6 import Form, Graph, GraphItem
 from vp6 import graph as graph_module
 from vp6.graph import (five_numbers, function_of, histogram_bins, least_squares, nice_step,
                        number_text, pi_step, pi_text)
-from vp6edu import answers
+from vp6.mathreader import Interval, Unreadable, read
 
 
 @pytest.fixture
@@ -64,6 +64,22 @@ def near(color: QColor, name: str, tolerance=60) -> bool:
 
 # --- expressions, ticks, statistics ---------------------------------------------------------------
 
+def test_reading_typed_maths():
+    # mathreader: lenient, with Unicode, implicit products and exact numbers
+    assert str(read("2x^2 + sin x")) == "2x^2 + sin(x)"
+    assert str(read("3 × (x − 1)²")) == "3·(x - 1)^2"
+    node = read("½ + 2 1/3")
+    assert node.op == "add" and node.args[1].op == "mixed"
+    assert read("1,000").value == 1000 and read("0.25").value == Fraction(1, 4)
+    assert read("√x + π").variables() == {"x"}
+    with pytest.raises(Unreadable, match="nothing"):
+        read("  ")
+    with pytest.raises(Unreadable):
+        read("2 @ 3")
+    assert str(Interval(-2, 3, False, True)) == "(-2, 3]"
+    assert str(Interval(5, math.inf, True)) == "[5, ∞)" and str(Interval(1, 1)) == "{1}"
+
+
 def test_function_of_reads_typed_maths():
     assert function_of("2x + 1")(3) == 7
     assert function_of("y = x^2 - 3")(2) == 1
@@ -80,7 +96,7 @@ def test_function_of_reads_typed_maths():
     assert function_of("e^x")(0) == 1
     with pytest.raises(ValueError, match="has no value"):
         function_of("x + y")
-    with pytest.raises(answers.Unreadable):
+    with pytest.raises(Unreadable):
         function_of("2x +")
 
 
@@ -315,14 +331,14 @@ def test_placing_a_point_and_a_line(form):
     QTest.mouseClick(widget, Qt.LeftButton, Qt.NoModifier, px(2.1, -2.9))
     assert (graph.Answer.X, graph.Answer.Y) == (2, -3)
     QTest.mouseClick(widget, Qt.LeftButton, Qt.NoModifier, px(4, 1))  # (moved there)
-    assert answers.Point(4, 1).check(graph.Answer).status == answers.RIGHT
+    assert (graph.Answer.X, graph.Answer.Y) == (4, 1)
     graph.PlaceMode = vp6.vpPlaceLine  # (what was placed goes)
     assert graph.Answer is None and graph.Items.Count == 0
     QTest.mouseClick(widget, Qt.LeftButton, Qt.NoModifier, px(0, 1))
     assert graph.Answer is None
     QTest.mouseClick(widget, Qt.LeftButton, Qt.NoModifier, px(1, 3))
     assert graph.Answer.Kind == "Line"
-    assert answers.Line("y = 2x + 1").check(graph.Answer).status == answers.RIGHT
+    assert [tuple(p) for p in graph.Answer.Points] == [(0, 1), (1, 3)]  # (y = 2x + 1)
     QTest.mouseClick(widget, Qt.LeftButton, Qt.NoModifier, px(5, 5))  # (two are enough)
     assert graph.Items.Count == 3
     graph.ClearAnswer()
@@ -341,13 +357,12 @@ def test_placing_intervals_on_a_number_line(form):
     QTest.mouseMove(widget, at(3))
     QTest.mouseRelease(widget, Qt.LeftButton, Qt.NoModifier, at(3))
     QTest.mouseClick(widget, Qt.LeftButton, Qt.NoModifier, at(-2))  # (that end: open)
-    assert answers.Inequality("-2 < x <= 3").check(graph.Answer).status == answers.RIGHT
+    assert graph.Answer == [Interval(-2, 3, False, True)]  # (-2 < x <= 3)
     QTest.mousePress(widget, Qt.LeftButton, Qt.NoModifier, at(5))  # (a ray, past the edge)
     QTest.mouseMove(widget, at(7))
     QTest.mouseMove(widget, QPoint(widget.width() - 1, round(y)))
     QTest.mouseRelease(widget, Qt.LeftButton, Qt.NoModifier, QPoint(widget.width() - 1, round(y)))
-    result = answers.Inequality("-2 < x <= 3 or x >= 5").check(graph.Answer)
-    assert result.status == answers.RIGHT, result.message
+    assert graph.Answer == [Interval(-2, 3, False, True), Interval(5, math.inf, True, False)]
     assert graph.Intervals == graph.Answer
     graph.AddInterval(-9, -8)  # (one of the program's: in Intervals, not the Answer)
     assert len(graph.Intervals) == 3 and len(graph.Answer) == 2

@@ -870,7 +870,7 @@ Menu), each with `_add_validation` and `_add_mouse_members`.
 
 ### `vp6/graph.py` (≈2000 lines)
 
-* `function_of(text, variables)`: typed maths (read by `vp6edu.answers.read`,
+* `function_of(text, variables)`: typed maths (read by `mathreader.read`,
   after `_definition` drops a `y =` / `f(x) =`) turned into Python code over
   floats by `_python` (`_pow` keeps odd roots of negatives real, its
   exponent's denominator found by `_exact`) and `exec`'d in `_NAMESPACE`;
@@ -910,7 +910,20 @@ Menu), each with `_add_validation` and `_add_mouse_members`.
   infinite, past the other end they swap); `_release_at` tells a click
   (an interval end opened or closed, `_place` for PlaceMode) and fires
   `Click(X, Y)` (`EventArgs`). `_placed` holds what the user placed:
-  `Answer`, `ClearAnswer`; `Intervals` as `vp6edu.answers.Interval`s.
+  `Answer`, `ClearAnswer`; `Intervals` as `mathreader.Interval`s.
+
+### `vp6/mathreader.py` (≈370 lines)
+
+Typed maths read leniently, pure Python (no Qt): what the Graph plots
+(`graph.function_of`). `read(text, thousands)` → a `Node` tree (`op`, `args`,
+`value`, `kind`, `text`; `variables()`, `str` by `_show`): `_normalize` spells
+Unicode the plain way (×, −, ², √, π, ½...), `_tokens` makes `_Token`s
+(numbers as `Fraction`s, names split into known functions, constants, Greek
+letters and single letters), `_Parser` handles implicit products, mixed
+numbers, `|x|`, percents, factorials and relation chains (`_read_chain`).
+`Unreadable` (a ValueError) says why. `Interval(low, high, low_closed,
+high_closed)`, a frozen dataclass: the number line's intervals, as
+`Graph.Intervals` and an interval `Answer` give them.
 
 ### `vp6/media.py` (≈520 lines)
 
@@ -1762,7 +1775,7 @@ a designer region), shows it, runs the event loop for `wait` ms and unloads
 it, returning the errors (run-time errors in its handlers too, caught by
 replacing `app.report_runtime_error`); offscreen unless `vp6.app` was
 already imported; the folder's modules are dropped from `sys.modules`
-after. vp6edu-check's `--labs` uses it.
+after.
 
 Starts a project. `run_project(path)`:
 
@@ -1925,9 +1938,7 @@ prepended to `PYTHONPATH` for programs started with F5.
     `show_menu_editor`, which opens it for `_current_designer()`: the active
     designer, or the designer of the form whose code window is active.
 * **Project lifecycle:**
-  * `show_start_dialog`, `new_project(tab)` (the dialog deleted once used;
-    Help > Education, `act_help_education`, opens it on the Education tab;
-    `_handle_project_dialog` opens a "lesson" with `open_lesson`),
+  * `show_start_dialog`, `new_project(tab)` (the dialog deleted once used),
     `open_project_dialog`, `open_project(path)`, `close_project()`;
   * `save_all()`, `_confirm_save`, `project_properties`, `_set_startup`,
     `_project_scheme`;
@@ -2746,43 +2757,6 @@ Captures the IDE process's stdout and stderr for the Output window.
 * `pump_process_output(process, window)` connects a `QProcess`'s stdout and
   stderr to the window.
 
-### `vp6/ide/lessonwindow.py` (≈490 lines)
-
-The Lesson window (its logic in `logic/education.py`). `MarkdownView` (a
-`QTextBrowser` as tall as its text: vp6help's `to_html`, `texdraw.install`
-for the formulas, links in the theme's colour, pictures from the lesson's
-folder; `set_markdown`, `set_html(make)` remade when the theme changes; links open
-in the browser, `lesson:<id>` ones go to `lessonClicked`).
-`ChoiceButtons(options, several)` (a multiple choice's options: radio buttons in
-an exclusive `QButtonGroup`, or check boxes with a note when several or none
-can be right; `response()` the letters checked, `choose(*labels)`).
-`TryIt` (a field, or `choices` for a multiple choice; Check, the result in
-place; a Try It that can't be read says why). `_GraphHost` (a `_PanelHost` for the Graph an exercise is
-answered on). **`LessonWindow(lesson, project)`**: the header and the
-progress (`state_label`), `tabs`: Lesson (`lesson_views`, `try_its`,
-`footer` with the openstax.org link; `_check_read` at the scroll's end;
-`open_linked` for a `lesson:` link), titled by the lesson's `label`,
-Exercises (`session`, `prompt`, `answer_field`, `choices` in `choice_box`
-(`_set_choices`) or `graph`, `check`, `hint`,
-`show_solution`, `new_numbers`, `next_exercise`, `feedback`, `score_label`),
-Lab (`lab_view`, `run_button`, `forms`, `lab_ran`); `previous_lesson`/
-`next_lesson` with their buttons, `reset_progress(ask)`. Signals
-`lessonRequested(lesson)`, `runRequested`, `formRequested(path)`,
-`progressChanged`.
-
-### `vp6/ide/learningpath.py` (≈200 lines)
-
-`LearningPathView`: the Education tab's map of a learning path. `set_path(path,
-progress)` places the books with `education.layout_path` (`node_rect`:
-`NODE_WIDTH`, `NODE_HEIGHT`, `GAP_X`, `GAP_Y`, `MARGIN`) and counts each
-book's lessons done (`education.book_progress`; `refresh_progress`); its size
-is fixed to them (`sizeHint`), so a scroll area scrolls it. Painted from the
-palette and the theme (`colors`): rounded nodes with the title, "n of m
-done" and a progress bar, the selected one outlined in the highlight;
-arrows from a book's side to the next's, a branch leaving a book's bottom in
-a curve (`_arrow`). A click (`book_at`) or the arrow keys choose a book:
-`bookChosen(id)`; `select(book, emit)`.
-
 ### `vp6/ide/terminalpanel.py` (≈170 lines)
 
 The Terminal window: a shell in the IDE, run by the Terminal control.
@@ -3486,7 +3460,7 @@ explorer-style.
   with the line through them and its slope, P sliding along the parabola and
   dropped to the axis in Paint, a hole; π ticks with sine, cosine, a polar
   cardioid, a parametric circle and a vector; inequalities and a region; a
-  number line and a point placed as answers checked with `vp6edu.answers`;
+  number line and a point placed as answers and checked;
   a histogram with a box plot; a scatter plot with its fitted line and a dot
   plot; Fit, Reset, Copy), **`pgMedia.py`** (an SvgImage of `vp6.svg`, a
   MediaPlayer playing `tone.wav`, a PdfViewer showing a PDF the Printer
@@ -3506,19 +3480,12 @@ explorer-style.
   a category's templates, then its folders, on the right: `exe` and `console`
   at the top level, `kitchensink` in Sample Projects, `projection` and
   `perspectives` in Sample Projects/Graphics; double-click or Open on a folder opens it; with name and
-  location), the Existing tab (browse), the Recent tab and the Education tab
-  (`subject_box`; `path_view`, a `LearningPathView` in `path_scroll`, as high
-  as its rows plus a scroll bar that isn't drawn over it; `lessons`, a tree
-  of the book's chapters and lessons with their states, planned ones greyed,
-  the one to go on with chosen; `lesson_text`, a `MarkdownView` of
-  `education.lesson_description`; `lesson_location`; `lesson_message` for a
-  planned lesson refused). `select_category`, `select_template`; `template`
-  is None while a folder is chosen; `subject`, `book`, `chosen_lesson`. The
-  tab opened is `tab` ("education": Help > Education), else the last used
-  (`TAB_KEY`, saved in `done`); the subject and book are kept with
-  `education.remember`. After `exec()`, `result_action` is `"new"` (see
-  `template`, `project_name`, `project_location`), `"open"` (see
-  `open_path`) or `"lesson"` (see `lesson`, `lesson_root`). Also `DEFAULT_LOCATION`
+  location), the Existing tab (browse) and the Recent tab.
+  `select_category`, `select_template`; `template` is None while a folder is
+  chosen. The tab opened is `tab` (`TAB_NAMES`), else the last used
+  (`TAB_KEY`, saved in `done`). After `exec()`, `result_action` is `"new"`
+  (see `template`, `project_name`, `project_location`) or `"open"` (see
+  `open_path`). Also `DEFAULT_LOCATION`
   (`~/VP6 Projects`), `TEMPLATES` (key, title, icon, description, category:
   a `/` path, `""` the top level), `categories()` and `next_free_name`.
 * `ProjectPropertiesDialog` edits the name, type, startup object and color
@@ -3730,40 +3697,6 @@ Project Properties (`project_specs`, `project_values`,
 `set_project_property`); recent projects (`remember`); new files' names
 (`unique_file`, `import_names`, `file_name_error`, `is_identifier`,
 `relative`). `DEFAULT_LOCATION`.
-
-### `vp6/ide/logic/education.py` (≈450 lines)
-
-Lessons in the IDE without Qt. **Projects:** `SUBJECT_ROOTS` (the subjects'
-folders; none: vp6edu's own; tests set it), `subjects`, `find_lesson`,
-`LESSONS_FOLDER`/`default_root`, `project_folder(root, lesson)`
-(`<root>/<subject>/<book>/<section>`), `root_of` (back from a project's
-folder), `project_name` (`Lesson1_2`), `existing_project` (a `.vp6p` whose
-`lesson` is the id), `create_lesson_project` (reopened when there; else the
-lab copied: its own `.vp6p`'s files and startup, or its `.py` files sorted
-into forms, by their designer region, and modules, starting in Form1 or a
-module's `Main`; `FileExistsError` for a folder with other files).
-**The path:** `path_lessons` (the first path's books in Kahn's order, the
-path's order breaking ties), `neighbour(lesson, ±1)` (planned lessons
-skipped). **Text:** `parse_lesson` → `LessonText(title, parts, lab)`: `Part`s
-of Markdown and ```` ```answer ```` blocks, the `## Lab` sections (to the next
-`#`/`##` heading or rule) apart; fences followed so headings in code don't
-count; `answer_names`, `try_it_answer` (evaluated with vp6edu.answers' names,
-`Fraction`, `math`: vp6edu.answers' `answer_of`; ValueError), `choice_options`
-(a `Choice`'s `(letter, text)` options for buttons, dollars dropped, and
-whether several can be right; None to type the answer). **Progress:**
-`Progress` (read, right, tried, exercises, lab_run; `state`: `NOT_STARTED`,
-`IN_PROGRESS`, `DONE`), `progress`/`save_progress`/`reset_progress` (JSON
-under `education/progress/<id>` in `settings`); `lesson_state` ("planned"
-too), `book_progress` (done, written, lessons). **The Education tab:**
-`layout_path` (columns one past the furthest book followed, rows: the first
-of a column on its predecessor's row, branches below), `first_lesson` (the
-one in progress, else not started), `lesson_objectives` (the `## Learning
-Objectives` section), `lesson_description` (Markdown: heading, objectives or
-planned, the lessons before it with their states), `remember`/`remembered`
-(`TAB_KEY`: the subject and book). **Exercises:** `graph_settings`
-(PlaceMode from a Point, Line or Inequality answer), `ExerciseSession`
-(`of_lesson`, `go`, `new_numbers`, `check` counting right unless the
-solution was shown, `hint`, `solution`, `score_text`).
 
 ### `vp6/ide/logic/propertygrid.py` (≈120 lines)
 
@@ -4004,175 +3937,6 @@ changes; links readable on dark). `show_help(path, ...)` keeps one window
 per file (`_viewers`); `main()` is `vp6help` (`--list` prints sections,
 lookups, searches or keywords instead).
 
-## Courses: `packages/vp6edu/`
-
-vp6edu is a project of its own too (its own `pyproject.toml`, on PyPI as
-`vp6edu`, version `vp6edu.__version__`), which VP6 depends on: the courses,
-as data. Pure Python (no Qt, no dependencies). Its code is MIT; the lessons
-are adapted from OpenStax's books, which are CC BY-NC-SA 4.0, and are under
-that licence (its `LICENSE`, `README.md`).
-
-### `packages/vp6edu/vp6edu/__init__.py`
-
-The version and the names of `subjects.py` (`answers.py` is imported as
-`vp6edu.answers`).
-
-### `packages/vp6edu/vp6edu/subjects.py` (≈330 lines)
-
-The data model, read from JSON: a `Subject` (a folder with `subject.json`:
-title, description, `books` in order, `paths`) has `books` (each a folder
-with `book.json`: title, publisher, authors, link, `licence`, chapters with
-their sections) and `LearningPath`s (`nodes`, `edges`; `predecessors`,
-`successors`, `roots`, `books`). A `Book` has `Chapter`s, a chapter
-`Lesson`s, one per section, then its review and test (`kind`: `KINDS`,
-numbered `1-review`, `1-test`; `label` "Lesson 1.2" or "Chapter 1 Review",
-`heading` "1.2 Add Whole Numbers" or "Chapter 1: Review Exercises"):
-`number` ("1.2"), `title`, `page` (the
-openstax.org page's name, so `link`), `own_status` (`planned` or `written`:
-`STATES`), `shared` (the same OpenStax page in an earlier book: the lesson
-it is, its `source`, whose `status`, `folder` and `attribution` it takes) and
-`requires` (prerequisites of its own). A lesson's `id` is
-`<subject>/<book>/<section>`, its files `<book>/<chapter>/<section>/`
-(`lesson_md`, `exercises`, `lab`). `prerequisites`: the lessons it requires,
-the section before it in its book (a section passes over reviews and tests;
-a test follows the review), or for a book's first the last lesson of each
-book before it on the paths; `Subject.all_prerequisites` follows them
-all. `Subject.lesson(ref)` takes an id or `book/section`. `attribution`: the
-line every written lesson carries (section, book, authors, publisher, link,
-licence). `load_subject(folder)`, `load_subjects(*roots)` (vp6edu's own,
-`SUBJECTS`, by default), `subject_folders`; data that can't be read (bad
-JSON, unknown or missing keys, wrong types, a book twice) raises
-`SubjectError` naming the file.
-
-Lesson folders (`subjects/<subject>/<book>/<chapter>/<section>/`) hold
-`lesson.md`, `exercises.py` and `lab/` (its `Form1.py`...); their files are
-described here by name, not one by one. `docs/education.md` is the guide to
-writing them.
-
-### `packages/vp6edu/vp6edu/check.py` (≈260 lines)
-
-`vp6edu-check`: `check(*roots)` returns `Problem`s (`where`, `message`,
-`warning`) for every subject: a subject that doesn't load; paths (unknown
-books, edges leaving their nodes, cycles by Kahn's algorithm; warnings for
-several first books or a book on no path); books (authors, an https link);
-chapters and sections numbered in order; page names (`1-2-…`); statuses;
-required and shared lessons that exist (a shared lesson sharing the written
-one, not one that shares in turn, nor its own book; its title compared, a
-warning); prerequisite cycles; written lessons' files (`lesson.md` starting
-with a heading and carrying `attribution`, reflowed or not; `exercises.py`
-compiling; `lab/` with files); a chapter's review and test after its
-sections, in that order, numbered `<chapter>-<kind>`, their pages starting
-`<chapter>-`; folders that aren't a chapter's or a lesson's, or a shared
-lesson's own. Written lessons in depth: `_check_lesson_text` (formulas laid
-out by vp6help's `tex.layout` when installed: `_formula_problems`; Try Its'
-answers read by `answer_of` and checking their own text; a `Choice` without
-options, a warning: `_unlisted_choice`; `lesson:` links;
-`SECTION_PARTS` missing: warnings), `_check_exercises` (loads; `EXERCISES`
-10–20 makers for a section, a warning; `verify` over `seeds`, `SEEDS` = 50;
-prompts', hints' and solutions' formulas), `check_lab` (with `labs`: a copy
-of the lab tried by `vp6.runner.try_forms`). `summary(subject)`; `main`
-(`--subjects DIR`, `--attribution ID`, `--labs`, `--seeds N`, `-q`; exit 1
-on errors).
-
-### `packages/vp6edu/vp6edu/answers.py` (≈2350 lines)
-
-Checking answers, pure Python (no sympy). **Reading:** `_normalize` spells
-Unicode the plain way (`×`, `÷`, `−`, `≤`, superscripts as `^(…)`, `√`/`∛` as
-`sqrt`/`cbrt`, `π`, `∞`, `∪`, vulgar fractions: after digits a mixed number);
-`_tokens` (numbers with thousands commas unless `thousands=False`, as lists
-read them; `3.2e5`; letter runs split into function names, constants, Greek
-names, `or`/`and`, else single letters); `_Parser` (precedence climbing:
-implicit multiplication, `-x^2` as `-(x^2)`, right-associative powers,
-`sin^2 x`, a function's argument without brackets, `|…|` by depth, mixed
-numbers `2 1/3`, `%`, `!`; `chain` for relations; messages saying why it
-can't). `read`, `Node` (`op`, `args`, `value`, `kind`, `text`;
-`variables()`; `_show`). **Values:** `_evaluate` (Fractions while exact:
-`_root`/`_power` take exact roots; floats otherwise; `_UNDEFINED`, `_Free`),
-`value`, `_same` (exact or relative), `equivalent` (seeded random points:
-small whole numbers and fractions; points where only one side is defined
-counted). **Forms:** `_literal` (int, dec, sci, fraction, mixed, percent,
-other), `_poly` (monomials as sorted (letter, power) tuples),
-`_rational_root`, `_poly_gcd_degree`, `_content`; `_radical_problem`
-(square factors, roots below the line), `_fraction_problem` (unreduced,
-common factors of polynomials), `_like_terms_problem` (`_monomial`), and the
-expression forms in `_EXPRESSION_FORMS` (simplified, expanded, standard,
-factored: `_irreducible`). **Units:** `_UNIT_TABLE` (length, mass, time,
-volume, area, angles, money, temperatures, mph), `_unit` (powers, `square`,
-`cubic`, `/` and `per`), `_split_units` (a leading `$`, a trailing unit).
-**Kinds** (`Answer`: `_read`, `_judge`, `_same_answer`, `_known` for
-`mistakes`; `text` is the answer as typed): `Choice` (one right, or a list:
-several or none, `NONE`'s words or an empty list; an empty choice of one is
-unreadable), `Number` (tolerance,
-`places` with `_rounded`, `NUMBER_FORMS` (`primes`: a prime factorization, checked by
-`_primes_problem` with `_prime_factors`), units and `convert`; mistakes:
-rounding, approximate, sign, reciprocal, percent, place value), `Expression`,
-`Equation` (`_equations_equivalent`: a constant multiple, or the same zeros
-along a letter both are linear in; `EQUATION_FORMS`, `solved_for`), `Pair`,
-`Point`, `Line` (`_line_of` numerically; two points from a graph),
-`Solutions` (`NO_SOLUTION`, `ALL_REAL`, `±` expanded), `Inequality`
-(`Interval`, `_intervals` merged, `_complement`, `_intersection`; mistakes:
-endpoint, flipped). **Exercises:** `Exercise` (hints one at a time, tries,
-solved; `graph`: the Graph's properties when it's answered on one),
-`load_exercises`, `generators` (public one-argument functions),
-`make` (a seeded `random.Random`), `verify` (each seed's answer `text` checks
-right); `answer_names`, `answer_of` (an answer from its Python, as a Try It
-writes it).
-
-### `packages/vp6edu/vp6edu/subjects/math/`
-
-Mathematics, from OpenStax's tables of contents (the outline of the nine
-books, every section a planned lesson): `subject.json` (the path Prealgebra
-2e → Elementary Algebra 2e → Intermediate Algebra 2e → Algebra and
-Trigonometry 2e → Precalculus 2e → Calculus Volumes 1–3, Introductory
-Statistics 2e from Intermediate Algebra 2e) and a `book.json` per book.
-Sections are `shared` where OpenStax uses the same page (module) in an
-earlier book: Precalculus 2e's chapters 4, 6 and 8–11 (Algebra and
-Trigonometry 2e's 6, 8, 10–13; its chapters 1–3, 5 and 7 are pages of their
-own, even where titles match), Calculus Volume 2's 1–2 (Volume 1's 5–6),
-Volume 3's 1 (Volume 2's 7): 60 sections.
-
-Written: *Prealgebra 2e* in full, chapters 1 to 11 (`prealgebra-2e/<n>/`: its
-sections, `<n>-review` and `<n>-test`). Chapter 1, Whole Numbers, is the pilot the
-others follow (`prealgebra-2e/1/`): 1.1 to 1.5, `1-review` and `1-test`.
-Each `lesson.md` has objectives, Be Prepared with links back, worked
-examples and Try Its, key concepts and the Lab text; each `exercises.py`
-10–20 makers (the review's and test's wrap the sections', loaded with
-`load_exercises`, and add two-step problems); each `lab/Form1.py` a program:
-place value with draggable digits and rounding on a Graph number line
-(1.1), column addition step by step (1.2), subtraction as hops on a number
-line, back or counting up (1.3), arrays and area with partial products
-(1.4), counters dealt into groups with a remainder (1.5), Beat the Clock, an
-arithmetic game keeping its best score with SaveSetting (review), a
-whole-number calculator (test).
-
-Chapters 2–11 are written the same way; their labs: 2, The Language of Algebra
-(an order-of-operations stepper with its own reader, like-term tiles, a balance
-for x + a = b, a hundred chart with the sieve of Eratosthenes, factor trees and the
-LCM; Solve It, a number toolbox); 3, Integers (a number line of opposites and
-absolute values, counters with neutral pairs for adding and taking away,
-multiplication as hops, sharing both sides of a balance; Integer Sprint, an
-integer calculator with its sign rules); 4, Fractions (fraction bars, an area
-model, how many pieces fit, fraction circles, bars cut into the LCD, mixed numbers
-carried and borrowed, an equation stepper with `Fraction`; Fraction Sprint, a
-fraction calculator); 5, Decimals (a zooming number line with `Decimal`, columns
-and moving points, long division marking the repeat, a·x + b = c with a point to
-drag, dot plots and dice, the better buy, square roots by averaging; Decimal
-Darts, a converter); 6, Percents (a hundred grid, a percent bar, a till, simple
-and compound interest graphed, a ratio table; Percent Sprint, a percent
-calculator); 7, The Properties of Real Numbers (the sets of real numbers, number
-cards to reorder, the distributive property as area, inverses, a unit converter
-chaining factors; Name That Property, an expression-equality checker); 8, Solving
-Linear Equations (a tile balance, an undo machine, both sides as lines, clearing
-fractions; Equation Sprint, a solver with a `Linear` class); 9, Math Models and
-Geometry (consecutive integers by guessing, a coin purse, a triangle with
-draggable corners and squares on its sides, shapes with the shoelace formula,
-irregular figures, boxes and their nets, formulas rearranged and checked; Shape
-Sprint, a geometry calculator); 10, Polynomials (columns of like terms, powers as
-boxes, the box method, cancelling factors, powers of ten, the GCF highlighted;
-Exponent Sprint, a polynomial calculator); 11, Graphs (targets and solutions on
-the plane, graphing by points, intercepts to drag, a geoboard; Line Hunt, a line
-explorer). Their exercises place points and lines on a Graph (`graph={}`).
-
 ## Build: `setup.py`
 
 The rest of the build is in `pyproject.toml`; `setup.py` only adds
@@ -4242,7 +4006,7 @@ All tests run headless. `conftest.py`:
 
 | File | Covers |
 |---|---|
-| `test_graph.py` | Graph: `function_of` (typed maths, definitions, odd roots, undefined and unreal values, other variables, errors), ticks (`nice_step`, `pi_step`, `pi_text`, `number_text`), statistics (`five_numbers` against OpenStax's example, `histogram_bins`, `least_squares`); the view (EqualScales, Scale and ScaleLeft, ResetView, the number line's), ZoomToFit and Data mode fitting a histogram; items (Keys and Index, fields and the typo guard, a point On a curve, lines and polygons following points, computed values, removing what follows a point, errors); every kind drawing; pixels (an asymptote not joined, a domain, an inequality's side), light and dark colors, a failing function reported once; the mouse (Click and MouseDown in graph units, dragging a point in Snap steps, panning, the wheel, PanZoom off), placing a point, a line and number-line intervals checked by `vp6edu.answers`; the graphics methods kept and moving with the view, Cls, Paint over the plots; Picture, EditCopy; the designer's prefix and Toolbox category. |
+| `test_graph.py` | Graph: `mathreader.read` (Unicode, mixed numbers, thousands, unreadable text) and `Interval`'s text; `function_of` (typed maths, definitions, odd roots, undefined and unreal values, other variables, errors), ticks (`nice_step`, `pi_step`, `pi_text`, `number_text`), statistics (`five_numbers` against OpenStax's example, `histogram_bins`, `least_squares`); the view (EqualScales, Scale and ScaleLeft, ResetView, the number line's), ZoomToFit and Data mode fitting a histogram; items (Keys and Index, fields and the typo guard, a point On a curve, lines and polygons following points, computed values, removing what follows a point, errors); every kind drawing; pixels (an asymptote not joined, a domain, an inequality's side), light and dark colors, a failing function reported once; the mouse (Click and MouseDown in graph units, dragging a point in Snap steps, panning, the wheel, PanZoom off), placing a point, a line and number-line intervals (`mathreader.Interval`s); the graphics methods kept and moving with the view, Cls, Paint over the plots; Picture, EditCopy; the designer's prefix and Toolbox category. |
 | `test_chart.py` | Chart: `parse_chart_data`; ChartData as rows with labels, numbers alone and a Recordset; Data, SetData, RowLabel, ColumnLabel; every ChartType's series; PointSelected from a bar and a slice; Legend, the Y axis's range, LogScale, SeriesColors; the dark and light chart themes following the form; EditCopy and Picture. |
 | `test_containers.py` | Containers with pages and the ScrollPanel: a ToolBox's Pages (Keys, SelectedItem, PageChange, a control's Page read and set, pages added before it, Enabled, Remove); a PageFrame (CurrentPage, AddPage, RemovePage, a control array element loaded on its template's page, PageCount); a ScrollPanel's content size, ScrollTop and Scroll, EnsureVisible, ScrollWidth/ScrollHeight; `Page=` in the form file, right after the container; the designer: a ToolBox's header clicked to edit a page, controls drawn on the page shown, a selected control's page shown, Previous/Next Page, pasting onto the page shown, a page removed moving its controls (and Undo); a PageFrame's badge, the wheel scrolling a ScrollPanel. |
 | `test_dbgrid.py` | DBGrid: `parse_db_column`; the records and columns (Columns lines, NumberFormat, hidden, the new row), rows following the Data control both ways (the bound TextBox, Bookmark), editing a cell (BeforeUpdate cancelling, AfterUpdate), adding a record in the last row, deleting the selected rows (BeforeDelete), the Properties window showing its Columns lines. |
@@ -4304,9 +4068,6 @@ All tests run headless. `conftest.py`:
 | `test_help.py` | VP6's help: made once from the source into the tests' folder (named by the sources' hash), the installed one first, none without either; the documents and the Python reference in the contents (FEATURES flat); every control (its section of the API reference first) and every public name in the index; what the wheel build runs; ShowHelp (VP6's help at a keyword, a help file of the program's, searches with Regex and MatchCase, a Page, App.HelpFile relative to the program, a missing file); a CommonDialog showing a .vp6help file by HelpCommand (contents, a key, a partial key, a search); the IDE's Help menu (Contents, Index, Search, closed with the IDE) and F1 on a word in the code (a control's name: its type), the designer's control, a property (its control's topic), a Toolbox tool and the Object Browser; vp6-make putting the help and the viewer into executables. |
 | `test_views.py` | ColumnView (Nodes like a TreeView's, SelectedItem, NodeClick and Expand, Remove, the PreviewWidget, PathSeparator; FileSystem: SelectedPath, file nodes, back to the Items), UndoStack (code and functions, Undo, Redo, Index, SetClean, Clear; one of its own), an UndoView of an editor's history (typed steps, going back and forth, the editor's own Undo followed). |
 | `test_vp6help.py` | The help system: Markdown to HTML (blocks, tight and loose and nested lists, task items, tables with alignment and escaped pipes, inline markup, links, pictures, autolinks); making a help file (pages, titles, links between documents rewritten, pictures included, missing links warned about, anchors on every heading, the contents to a depth or flat, index keywords from headings, lone code names, comments and meta tags (not linked code), sections' text without scripts; the same documents making the same bytes; the home page; errors; the command line with an @file); Python packages read without importing (classes, signatures, properties, attributes, constants in groups, private names, re-exports, bases linked and inherited members), following imported packages (not the standard library; excluded ones), compiled modules inspected, a package in a help file; the file (lookups, filters, regular expressions, case, search counts and order, not a help file); the viewer (home, contents, links, pictures, back and forward, web links, missing pages, Locate, the index's filter and options, keywords with several topics and a context, search highlighting with options, requests and one window per file, colors from the palette, the command line's `--list`); vp6help's pyproject. |
-| `test_answers.py` | Checking answers (vp6edu.answers): reading typed maths leniently (mixed numbers, vulgar fractions, percents, thousands, Unicode operators, superscripts, roots, implicit multiplication, absolute values, functions; why something can't be read; undefined values), equivalence at random points; every kind: choices (one, many, by letter, index or text), numbers (exact, tolerance, approximations, rounding, every form, simplified roots, units and conversions, money), expressions (equivalence, letters, signs; simplified, expanded, standard, factored completely), equations (multiples, solved for a letter, slope-intercept and standard forms), solutions (lists, `or`, sets, ±, none, all), inequalities (both notations, unions, endpoints, flipped, the notation asked for, a number line's intervals), pairs, points and lines on a graph; known mistakes; exercises (makers loaded from a file, seeds, hints, tries, `verify` over many seeds, broken makers); no Qt. |
-| `test_vp6edu.py` | The courses (vp6edu): the Mathematics outline (books, chapters, sections, authors, licence, all planned), the learning path and its Statistics branch, lesson ids, links and folders, prerequisites along the path (a chapter's and a book's first section, the branch, all of them), shared lessons (Precalculus from Algebra and Trigonometry, the Calculus volumes) and their folders and attribution, the attribution line, vp6edu's subjects passing the check; a stand-in subject in a temporary folder: written lessons (missing files, the attribution reflowed or missing, exercises that don't compile, drafts), shared and required lessons, mistakes in the data (references, numbering, statuses, page names, sharing a sharing lesson, stray folders, cycles), paths (unknown books, edges, cycles), unreadable files; `vp6edu-check`'s command line; vp6edu's pyproject (no Qt). |
-| `test_lessons.py` | Lesson projects and the Lesson window, with a stand-in subject in a temporary folder: a project made from a lab (forms and modules sorted, the `lesson` key and Description, reopened with the student's changes kept, a folder of other files refused, a lab with its own project), the `lesson` key in project files, lessons along the path (planned ones skipped, across books, a branch), where neighbours go, `lesson.md` split (Try Its, the Lab sections to a rule, fences), Try It answers, progress in the settings and its states, exercises one after another (unreadable answers not counted, a solution shown, seeds, graph answers); the window in the IDE (its tabs, a Try It checked, the link, exercises typed and placed on the Graph, the score, the lab's forms, running the lab, Reset Progress), Previous and Next, a project whose lesson isn't installed. |
 | `test_samples.py` | The New Project dialog's categories (Standard EXE and Console Application at the top level then the Sample Projects folder; Kitchen Sink and the Graphics folder in it; Projection and Perspectives in that; folders opened by double-click and Open, no template while one is chosen, its contents described; `select_template`); Projection: a project of a single startup form; the isometric projection (the view along the diagonal, the axes 120° apart and equally long, Z up, the angles shown); the eight projections (their axes, angles and lengths; each drawn solid); solid faces covering the middle and the axes behind the model, the wireframe showing them through and its corners; the model turning at the rate sliders' speeds (a rate of 0, Rotate off, past 180°), its angle sliders setting it; what the mouse takes (the space, the model, an axis's end and label; the pointer); dragging an axis (just that one, the angles no longer 120°, a general parallel projection), then the space (the skew kept), double-click and Reset view going back; dragging the space turning the axes (still orthographic, the elevation stopping at 90°); dragging the model turning it around the camera's axes, the axes staying; resizing; the models' toggles (one at a time, each hit by the mouse; the torus's hole; the house's wireframe and edges); the models' faces (flat, unit normals, outward for convex parts and away from the torus's tube; within the axes); the separations (every pair of boxes, a street on the ground, none for overlapping boxes); the parts drawn back to front (the boxes turned round, the park before its trees, a part facing away left out); `hull` and `overlap`; without OpenGL (offscreen: chkOpenGL off and disabled, the PictureBox shown, glView as large); OpenGL's projection (`View` placing points where Project does, a dragged axis too, nearer in front; the vertices of every model's faces, decals and edges, the axes). Perspectives: a project of a single startup form, 3-point first; the six perspectives (each N-point, its vanishing points' places, drawn solid); linear (2-point: X and Y on the horizon, lines along an axis heading for its vanishing point, upright lines upright, nearer bigger; 1-point: Y's up and right of the model's center); curvilinear (fisheye: +Y in the middle, four on the rim, edges bending; cylindrical: four on the horizon a quarter turn apart, Z's at infinity; spherical: −Y in the middle of the half behind, rim points in both halves); dragging a vanishing point (just that one; double-click going back; one at infinity at the edge, dragged to a point; a fisheye's, the other way going behind); vanishing points at infinity (parallel lines that way; none left: a parallel projection, still solid; back to a point inside the picture; on the fisheye's rim); dragging the space (sideways: along the horizon, Z still at infinity; down: 3-point) and the model; the Distance (the vanishing points staying, the model smaller; inside the cube: every face, ahead and behind); the perspective lines (each axis's and the horizon, none when off) and the fisheye's rim; what the mouse takes; every model in every perspective, solid and wireframe, the boxes back to front; resizing (the sphere's halves side by side); `clip`, `crosses_seam`, `slerp`, `inside`, `look`; without OpenGL; OpenGL's pictures (a linear `View` placing points where Map does and each axis's direction at its vanishing point, the farthest; each cube face's `View(k)` seeing its own quarter turn; the perspective lines' vertices). |
 | `test_claude.py` | The IDE's Claude window and chats, with a stand-in for Claude Code (a script speaking stream-json, keeping transcripts and a login as it does): the transcripts folder's name; sessions listed with their titles (the IDE's name, Claude Code's, the first thing asked; its own commands and notes skipped; empty ones not listed), renamed and deleted; a transcript's messages; times; `claude auth status` read; finding the command; tool summaries; a chat kept running between messages and resumed (in a new mode) after it ended; no Claude Code; asking before a tool (Deny, Always Allow, not asked again); the chat window (Enter and Shift+Enter, its title, Send/Stop, Markdown, the cost, an error with the login link); Stop; a resumed session's transcript; the panel without Claude Code and with it (the login, the sessions, New/Open/Rename/Delete, the menu); in the IDE: hidden by default and tabbed, sessions in the MDI area in the project's folder, listed after a reply, opened once, Edit > Copy, closed with the project or their window (Claude Code ending), Log In through the Terminal window; drawn; files Claude changes shown at once in the designer and the code window (unsaved changes saved before the message, the change undoable), files changed by another program (the watcher; its own saves not a change), a file changed here and on disk (kept or read again, as the user says), reloading only what changed (a cursor, a breakpoint, an emoji). |
 | `test_codex.py` | The IDE's Codex window and chats, with a stand-in for `codex app-server` (a script speaking its JSON-RPC, keeping threads and a login as it does): finding the command and Codex's folder; the account described; sessions from threads, the listing's parameters, the modes' policies, a command without its shell; the server started when asked (initialized first, kept running, errors); no Codex; a chat (the thread started in the folder, the mode's policies on each turn, unsubscribed at the end); two chats on one server each taking their own thread's messages; asking before a command (accept, decline, acceptForSession); a resumed thread's turns, the server ending while busy and started again (the thread resumed); Stop (turn/interrupt); the chat window (its title, Send/Stop, the time, a denied command, a file change asked about and made, the mode remembered, an error with the login link); a resumed session shown; the panel without Codex and with it (Log In in the browser, Log Out, the folder's sessions only, the latest first, Open/New/Rename/Delete); in the IDE: hidden by default and tabbed, sessions in the MDI area sharing the panel's server, listed after a reply, opened once, closed with the project; logging in from a chat's link; files Codex changes shown at once in the designer and the code window; the server ended with the IDE; drawn. |

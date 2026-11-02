@@ -206,8 +206,8 @@ def try_forms(folder: str, wait: int = 150) -> list[str]:
     loaded, made, shown, its events handled for ``wait`` milliseconds and
     unloaded, the folder first on ``sys.path``: what went wrong, as
     ``"Form1.py: ZeroDivisionError: ..."`` lines (run-time errors in its
-    event handlers too). vp6edu-check's ``--labs`` tries lessons' labs so;
-    the window system is offscreen unless an application was already made."""
+    event handlers too): a check that a folder's forms work. The window system
+    is offscreen unless an application was already made."""
     import importlib.util
 
     if "vp6.app" not in sys.modules:

@@ -236,12 +236,15 @@ def outer_control(control: "Control | None") -> "Control | None":
 
 class _EventBridge(QObject):
     """Forwards Qt events of a control's widget(s) to the control."""
+    _control = None  # (Qt can call the filter while __init__ runs)
 
     def __init__(self, control: "Control", parent: QObject):
         super().__init__(parent)
         self._control = control
 
     def eventFilter(self, watched, event):
+        if self._control is None:
+            return False
         try:
             return bool(self._control._on_qt_event(watched, event))
         except RuntimeError:  # widget already deleted

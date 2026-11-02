@@ -4344,8 +4344,8 @@ def grfPlane_PointMoved(self, Item):
   intervals) or `vpGraphData` (axes at the edges, for statistics; adding
   data fits the view to it).
 * **Plots:** `AddFunction(F, XMin, XMax)` (F a Python function or text:
-  `"2x + 1"`, `"sin x"`, `"y = 1/(x - 2)"`, read as `vp6edu.answers` reads
-  a student's answer; asymptotes and holes are left unjoined),
+  `"2x + 1"`, `"sin x"`, `"y = 1/(x - 2)"`, read leniently by
+  `vp6.mathreader.read`; asymptotes and holes are left unjoined),
   `AddParametric(X, Y, TMin, TMax)` (functions or text in t),
   `AddPolar(R, ThetaMin, ThetaMax)` (text in θ, `theta` or t),
   `AddPoint(X, Y, Open, Draggable, On)`, `AddSegment`, `AddRay`, `AddLine`,
@@ -4375,10 +4375,10 @@ def grfPlane_PointMoved(self, Item):
 * **Answers:** `PlaceMode` `vpPlacePoint` (a click places the point),
   `vpPlaceLine` (two clicks: the line through them) or `vpPlaceInterval`
   (drag along the number line; click an end to open or close it; past the
-  edge: no end). `Answer` is what was placed, the way `vp6edu.answers`
-  checks it: `Point(3, -2).check(grf.Answer)`, `Line("y = 2x + 1")`,
-  `Inequality("-2 < x <= 3")`. `Intervals` are all the number line's;
-  `ClearAnswer()`.
+  edge: no end). `Answer` is what was placed: the point item (`X`, `Y`), the
+  line item (`Points`) or a list of `vp6.mathreader.Interval`s (`low`,
+  `high`, `low_closed`, `high_closed`). `Intervals` are all the number
+  line's; `ClearAnswer()`.
 * The graphics methods draw in the graph's coordinates over the plots: in
   `Paint`, or outside it (kept, and drawn where the view then is, until
   `Cls`). `Picture` and `EditCopy()` give what it shows. It follows the

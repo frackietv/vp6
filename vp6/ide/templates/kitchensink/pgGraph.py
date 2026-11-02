@@ -1,13 +1,12 @@
 """Kitchen Sink page: Graph, a coordinate plane for mathematics: functions (as text or
 Python), points to drag along a line and a curve, π on the axis, polar and parametric
 curves, inequalities, a number line, statistics, answers placed with the mouse and
-checked by vp6edu.answers, and the graphics methods over it all."""
+checked, and the graphics methods over it all."""
 
 import math
 import random
 
 from vp6 import *
-from vp6edu.answers import Inequality, Point
 
 SHOWS = ("Functions and points", "Trigonometry", "Inequalities", "Number line",
          "Place a point", "Statistics", "Scatter plot")
@@ -160,10 +159,12 @@ class pgGraph(Form):
         if answer is None:
             self.lblInfo.Caption = "Place your answer on the graph first"
             return
-        kind = Inequality(self.task) if self.grfMath.PlaceMode == vpPlaceInterval \
-            else Point(3, -2)
-        result = kind.check(answer)
-        self.lblInfo.Caption = f"{result.status.capitalize()}: {result.message}"
+        if self.grfMath.PlaceMode == vpPlaceInterval:  # (a list of intervals)
+            right = [(i.low, i.high, i.low_closed, i.high_closed) for i in answer] == \
+                [(-2, 3, False, True)]
+        else:  # (a point item)
+            right = (round(answer.X, 6), round(answer.Y, 6)) == (3, -2)
+        self.lblInfo.Caption = "Right!" if right else f"Not yet: {self.task} was asked"
 
     def cmdFit_Click(self):
         self.grfMath.ZoomToFit()

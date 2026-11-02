@@ -1,5 +1,16 @@
 # VP6 features
 
+**Version:** 0.4.75
+**Date:** 2026-11-01
+
+## The courses move out of VP6
+
+- The courses are a project of their own now, beside VP6: vp6edu with Prealgebra 2e, its tests and the guide to writing lessons, planned there to deliver lessons where a learner needs them (placement tests and a map of skills)
+- VP6 no longer has them: no `packages/vp6edu`, no Education tab in the New Project dialog, no Help > Education, no View > Lesson Window, and VP6 doesn't depend on vp6edu; a project file with a `lesson` key still opens (the key is dropped when it's saved)
+- The Graph reads typed maths itself (`vp6.mathreader`: `read`, `Unreadable`, `Interval`): `AddFunction("2x + 1")` and the rest work as before, and placed intervals are `mathreader.Interval`s, which the courses still check
+- Kept in VP6: the Graph, maths in Markdown and in the help, `vp6.runner.try_forms`, and the New Project dialog remembering its tab
+- Fixed: a control's event bridge could get a Qt event before it knew its control, an error printed while a form was being made
+
 **Version:** 0.4.74
 **Date:** 2026-11-01
 

@@ -14,7 +14,7 @@ plot of data, with things to drag and answers to place.
   maths), ``GridColor``. ``PanZoom``: dragging the plane moves it and the
   wheel zooms (at run time). ``ZoomToFit()``, ``ResetView()``.
 * ``Mode``: vpGraphPlane, vpGraphNumberLine (one axis: points and
-  intervals, for Prealgebra and inequalities) or vpGraphData (axes at the
+  intervals, for arithmetic and inequalities) or vpGraphData (axes at the
   edges, for statistics; adding data fits the view to it).
 * **Plots** (each ``Add…`` returns a ``GraphItem``, also in ``Items``, by
   Index from 1 or by ``Key``): ``AddFunction`` (a Python callable or
@@ -43,9 +43,9 @@ plot of data, with things to drag and answers to place.
   an answer: vpPlacePoint (a click puts the point), vpPlaceLine (two clicks:
   a line through two points) or vpPlaceInterval (dragging along the number
   line; clicking an end opens or closes it; past the edge: no end).
-  ``Answer`` is what was placed, as ``vp6edu.answers`` checks it (a point
-  has X and Y, a line Points, intervals ``Interval``\\ s); ``Intervals`` are
-  all the number line's; ``ClearAnswer()``.
+  ``Answer`` is what was placed (a point has X and Y, a line Points,
+  intervals ``mathreader.Interval``\\ s); ``Intervals`` are all the number
+  line's; ``ClearAnswer()``.
 * The graphics methods (Line, Circle, PSet, Print...) draw in the graph's
   coordinates, over the plots: in ``Paint``, or outside it (kept and
   drawn again as the view moves, until ``Cls``). ``Picture`` and
@@ -69,6 +69,7 @@ from ._props import P, enum_choices
 from .controls import (_COMMON, _FONT, CONTROL_TYPES, EVENT_ARGS, Control, _add_mouse_members,
                        _add_validation, _geometry)
 from .drawing import _DRAW_PENS, DRAWING_PROPERTIES, VP_USER, Drawing
+from .mathreader import Interval, read
 
 EVENT_ARGS.update({"PointMoved": "Item"})
 
@@ -129,7 +130,7 @@ def _exact(node):
 
 
 def _python(node, variables) -> str:
-    """A formula (vp6edu.answers.read's) as Python code over floats."""
+    """A formula (``mathreader.read``'s) as Python code over floats."""
     op, args = node.op, node.args
     if op == "num":
         return repr(float(node.value))
@@ -174,12 +175,10 @@ def _definition(text: str, variables) -> str:
 
 
 def function_of(text: str, variables=("x",)):
-    """Typed maths (as ``vp6edu.answers.read`` reads it: ``2x + 1``,
+    """Typed maths (as ``mathreader.read`` reads it: ``2x + 1``,
     ``x²``, ``sin x``, ``√x``, ``y = 3x``) as a Python function of the
     variables: floats in, a float out (nan where it isn't defined).
     ValueError when it can't be read."""
-    from vp6edu.answers import read
-
     variables = tuple(variables)
     names = tuple("θ" if v == "theta" else v for v in variables)
     node = read(_definition(str(text), names))
@@ -1051,22 +1050,18 @@ class Graph(Drawing, Control):
     @property
     def Intervals(self) -> list:
         """The number line's intervals (its visible Interval items), as
-        ``vp6edu.answers.Interval``s."""
-        from vp6edu.answers import Interval
-
+        ``mathreader.Interval``s."""
         return [Interval(i.Low, i.High, i.LowClosed, i.HighClosed)
                 for i in self._items._list if i._kind == "Interval" and i.Visible]
 
     @property
     def Answer(self):
         """What the user placed (PlaceMode): the point item, the line item, or
-        the placed intervals as ``vp6edu.answers.Interval``s; None while
+        the placed intervals as ``mathreader.Interval``s; None while
         nothing is."""
         mode = self._values.get("PlaceMode", PLACE_NONE)
         placed = self._placed
         if mode == PLACE_INTERVAL:
-            from vp6edu.answers import Interval
-
             return [Interval(i.Low, i.High, i.LowClosed, i.HighClosed)
                     for i in placed if i._kind == "Interval"] or None
         kind = {PLACE_POINT: "Point", PLACE_LINE: "Line"}.get(mode)
