@@ -4103,7 +4103,8 @@ volume, area, angles, money, temperatures, mph), `_unit` (powers, `square`,
 `mistakes`; `text` is the answer as typed): `Choice` (one right, or a list:
 several or none, `NONE`'s words or an empty list; an empty choice of one is
 unreadable), `Number` (tolerance,
-`places` with `_rounded`, `NUMBER_FORMS`, units and `convert`; mistakes:
+`places` with `_rounded`, `NUMBER_FORMS` (`primes`: a prime factorization, checked by
+`_primes_problem` with `_prime_factors`), units and `convert`; mistakes:
 rounding, approximate, sign, reciprocal, percent, place value), `Expression`,
 `Equation` (`_equations_equivalent`: a constant multiple, or the same zeros
 along a letter both are linear in; `EQUATION_FORMS`, `solved_for`), `Pair`,
@@ -4130,8 +4131,9 @@ Trigonometry 2e's 6, 8, 10–13; its chapters 1–3, 5 and 7 are pages of their
 own, even where titles match), Calculus Volume 2's 1–2 (Volume 1's 5–6),
 Volume 3's 1 (Volume 2's 7): 60 sections.
 
-Written: *Prealgebra 2e* chapter 1, Whole Numbers, the pilot every later
-chapter follows (`prealgebra-2e/1/`): 1.1 to 1.5, `1-review` and `1-test`.
+Written: *Prealgebra 2e* in full, chapters 1 to 11 (`prealgebra-2e/<n>/`: its
+sections, `<n>-review` and `<n>-test`). Chapter 1, Whole Numbers, is the pilot the
+others follow (`prealgebra-2e/1/`): 1.1 to 1.5, `1-review` and `1-test`.
 Each `lesson.md` has objectives, Be Prepared with links back, worked
 examples and Try Its, key concepts and the Lab text; each `exercises.py`
 10–20 makers (the review's and test's wrap the sections', loaded with
@@ -4142,6 +4144,34 @@ line, back or counting up (1.3), arrays and area with partial products
 (1.4), counters dealt into groups with a remainder (1.5), Beat the Clock, an
 arithmetic game keeping its best score with SaveSetting (review), a
 whole-number calculator (test).
+
+Chapters 2–11 are written the same way; their labs: 2, The Language of Algebra
+(an order-of-operations stepper with its own reader, like-term tiles, a balance
+for x + a = b, a hundred chart with the sieve of Eratosthenes, factor trees and the
+LCM; Solve It, a number toolbox); 3, Integers (a number line of opposites and
+absolute values, counters with neutral pairs for adding and taking away,
+multiplication as hops, sharing both sides of a balance; Integer Sprint, an
+integer calculator with its sign rules); 4, Fractions (fraction bars, an area
+model, how many pieces fit, fraction circles, bars cut into the LCD, mixed numbers
+carried and borrowed, an equation stepper with `Fraction`; Fraction Sprint, a
+fraction calculator); 5, Decimals (a zooming number line with `Decimal`, columns
+and moving points, long division marking the repeat, a·x + b = c with a point to
+drag, dot plots and dice, the better buy, square roots by averaging; Decimal
+Darts, a converter); 6, Percents (a hundred grid, a percent bar, a till, simple
+and compound interest graphed, a ratio table; Percent Sprint, a percent
+calculator); 7, The Properties of Real Numbers (the sets of real numbers, number
+cards to reorder, the distributive property as area, inverses, a unit converter
+chaining factors; Name That Property, an expression-equality checker); 8, Solving
+Linear Equations (a tile balance, an undo machine, both sides as lines, clearing
+fractions; Equation Sprint, a solver with a `Linear` class); 9, Math Models and
+Geometry (consecutive integers by guessing, a coin purse, a triangle with
+draggable corners and squares on its sides, shapes with the shoelace formula,
+irregular figures, boxes and their nets, formulas rearranged and checked; Shape
+Sprint, a geometry calculator); 10, Polynomials (columns of like terms, powers as
+boxes, the box method, cancelling factors, powers of ten, the GCF highlighted;
+Exponent Sprint, a polynomial calculator); 11, Graphs (targets and solutions on
+the plane, graphing by points, intercepts to drag, a geoboard; Line Hunt, a line
+explorer). Their exercises place points and lines on a Graph (`graph={}`).
 
 ## Build: `setup.py`
 

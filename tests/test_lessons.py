@@ -673,4 +673,4 @@ def test_the_written_lessons_pass_vp6edu_check_with_their_labs(qapp):
     from vp6edu import check as edu_check
 
     assert edu_check.check(labs=True) == []
-    assert edu_check.main(["--labs", "-q", "--seeds", "10"]) == 0
+    assert edu_check.main(["-q", "--seeds", "10"]) == 0  # (the command: labs tried above)

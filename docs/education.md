@@ -139,7 +139,7 @@ def add_three_digit_numbers(rng):
 
 | Kind | For | Example |
 |---|---|---|
-| `Number` | a number: exact, within a `tolerance`, rounded to `places`, in a `form`, with `units` | `Number(5137)`, `Number(Fraction(3, 4), form="simplest")` |
+| `Number` | a number: exact, within a `tolerance`, rounded to `places`, in a `form`, with `units` | `Number(5137)`, `Number(Fraction(3, 4), form="simplest")`, `Number(360, form="primes")` (a prime factorization) |
 | `Choice` | one option, or every one that's right (several or none) | `Choice("B", ["1", "0", "1/2", "10"])`, `Choice(["A", "C"], [...])` |
 | `Expression` | an expression, equivalent, maybe in a form | `Expression("2x + 6", form="expanded")` |
 | `Equation` | an equation, maybe solved for a letter | `Equation("y = 2x + 1")` |

@@ -200,6 +200,18 @@ def test_mixed_numbers_and_scientific_notation():
     assert Number(F(3, 10000), form="scientific").text == "3 × 10^-4"
 
 
+def test_prime_factorizations():
+    primes = Number(360, form="primes")
+    assert primes.text == "2^3 × 3^2 × 5"
+    for response in ("2^3 × 3^2 × 5", "2*2*2*3*3*5", "5 × 3^2 × 2^3", "2³·3²·5"):
+        assert status(primes, response) == RIGHT, response
+    for response in ("360", "4 × 90", "2^3 × 45", "1 × 2^3 × 3^2 × 5"):
+        assert mistake(primes, response) == "form", response
+    assert "45 isn't prime" in primes.check("2^3 × 45").message
+    assert status(primes, "2^3 × 3^2 × 7") == NOT_YET
+    assert Number(13, form="primes").text == "13" and status(Number(13, form="primes"), "13") == RIGHT
+
+
 def test_simplified_radicals():
     answer = Number("2√3", form="simplified")
     assert status(answer, "2√3") == RIGHT and status(answer, "2sqrt(3)") == RIGHT

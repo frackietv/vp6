@@ -1,33 +1,50 @@
 # VP6 backlog
 
-- **[Education]** Prealgebra 2e, chapters 2–6 (The Language of Algebra, Integers, Fractions, Decimals, Percents): lessons, exercises and labs as in step 7. Labs e.g. integer chips and the number line, fraction bars, a decimal place-value explorer, a percent bar.
-- **[Education]** Prealgebra 2e, chapters 7–11 (The Properties of Real Numbers, Solving Linear Equations, Math Models and Geometry, Polynomials, Graphs). Labs e.g. a balance for equations, perimeter and area by dragging a shape's corners, plotting points and lines on a Graph.
-- **[Education]** Elementary Algebra 2e, chapters 1–5 (Foundations, Solving Linear Equations and Inequalities, Math Models, Graphs, Systems of Linear Equations). Labs e.g. slope from two draggable points, slope-intercept sliders, where two lines cross, inequalities on a number line.
-- **[Education]** Elementary Algebra 2e, chapters 6–10 (Polynomials, Factoring, Rational Expressions and Equations, Roots and Radicals, Quadratic Equations). Labs e.g. algebra tiles for multiplying and factoring, a parabola's a, b and c on sliders, the discriminant and the roots.
-- **[Education]** Intermediate Algebra 2e, chapters 1–6 (Foundations, Solving Linear Equations, Graphs and Functions, Systems of Linear Equations, Polynomials and Polynomial Functions, Factoring). Labs e.g. a function machine, a domain and range explorer, three equations by elimination step by step.
-- **[Education]** Intermediate Algebra 2e, chapters 7–12 (Rational Expressions and Functions, Roots and Radicals, Quadratic Equations and Functions, Exponential and Logarithmic Functions, Conics, Sequences, Series and Binomial Theorem). Labs e.g. transformations of a function on sliders, compound interest and growth, conics from their focus and directrix, Pascal's triangle.
-- **[Education]** Statistics tools for the Statistics branch: `vp6edu.stats`, pure Python:
-  - descriptive statistics;
-  - the distributions (binomial, Poisson, geometric, hypergeometric, uniform, exponential, normal, Student's t, χ², F): pmf or pdf, cdf, inverse;
-  - the book's confidence intervals and tests (one and two samples, proportions, χ² goodness of fit and independence, regression and correlation, one-way ANOVA);
-  - seeded random sampling and simulation.
+- **[Education]** Take the education work out of VP6: it lives in its own project now, the
+  education project beside VP6 (`../education`, with its own `BACKLOG.md`). Do this item only
+  once that project has imported vp6edu (its first backlog item), so nothing is lost. What
+  VP6 keeps, because it is useful without the courses: the Graph control, maths in Markdown
+  (vp6help's `tex.py`/`texdraw.py`, `vpMarkdownMath`), `vp6.runner.try_forms`, `_PanelHost`,
+  and everything else listed as kept below.
+- **[Education]** Make the Graph independent of vp6edu (VP6 must not need it):
+  - the reader of typed maths that `graph.function_of` uses (`vp6edu.answers.read` and the
+    node tree `_python` walks) moves into VP6, e.g. `vp6/mathreader.py` (pure Python,
+    `read`, `Unreadable`); vp6edu will import it from there (or keep its own copy);
+  - `Graph.Intervals` and an interval `Answer` return VP6's own `Interval` (Low, High,
+    LowClosed, HighClosed), with the same fields as `vp6edu.answers.Interval` so lessons
+    still check it;
+  - the Kitchen Sink's pgGraph page checks placed answers without `vp6edu.answers` (it
+    compares with the expected point, line or intervals itself);
+  - `tests/test_graph.py` stops importing vp6edu (its answer tests move to the education
+    project); the docs (`docs/api.md`, the Graph's generated section) stop naming vp6edu.
+- **[Education]** Remove the lessons from the IDE:
+  - the New Project dialog's Education tab (`TAB_NAMES`' "education", `_education_tab`, the
+    `lesson` result action, the settings `education/tab`; a remembered `newproject/tab` of
+    "education" falls back to New);
+  - Help > Education, View > Lesson Window, `MainWindow.open_lesson`/`show_lesson`/
+    `lesson_windows`, the Lesson icon (`icons._lesson`);
+  - `vp6/ide/lessonwindow.py`, `vp6/ide/learningpath.py`, `vp6/ide/logic/education.py`
+    (they go to the education project's own app: copy them there first);
+  - `Project.lesson` (the `.vp6p` key): old projects that have it still open, the key is
+    ignored and dropped when saved;
+  - their tests (`tests/test_lessons.py`, the Education tab's and Lesson window's tests in
+    `test_ide.py`/`test_ide_logic.py`, if any).
+- **[Education]** Remove vp6edu from VP6:
+  - `packages/vp6edu/` (the code, the subjects with Prealgebra 2e's lessons and labs, the
+    other books' `book.json`, LICENSE);
+  - the dependency in `pyproject.toml` (`vp6edu>=0.1.5`) and `tests/test_packaging.py`'s
+    check of it; the install lines in `README.md` and `docs/development-guide.md`, and its
+    part of the development guide's packaging section;
+  - `tests/test_vp6edu.py`, `tests/test_answers.py`, the test that runs `vp6edu-check
+    --labs`, and `tests/test_docs.py`'s exception for lessons' `exercises.py`;
+  - `docs/education.md` (and from `vp6/helpdocs.py`'s `DOCUMENTS`, `README.md`'s table),
+    the Lessons section of `docs/ide.md`, every vp6edu file in `docs/source-reference.md`,
+    the vp6edu names in `docs/api.md`; `runner.try_forms`' docstring no longer names
+    `vp6edu-check`;
+  - CLAUDE.md: its course notes (OpenStax's licence and tables of contents, multiple
+    choices, lesson files, lab forms, Python 3.10, Be Prepared links, `python -m` tests)
+    move to the education project's CLAUDE.md; the install line and vp6edu's mentions go.
 
-  Lessons' data sets are CSV files beside them, shown in a FlexGrid, plotted with the Graph's data mode. Tests compare with published tables.
-- **[Education]** Introductory Statistics 2e, chapters 1–7 (Sampling and Data, Descriptive Statistics, Probability Topics, Discrete Random Variables, Continuous Random Variables, The Normal Distribution, The Central Limit Theorem). Labs e.g. sampling methods on a population, a histogram's bins, simulated dice and coins, the central limit theorem by repeated sampling.
-- **[Education]** Introductory Statistics 2e, chapters 8–13 (Confidence Intervals, Hypothesis Testing with One Sample, Hypothesis Testing with Two Samples, The Chi-Square Distribution, Linear Regression and Correlation, F Distribution and One-Way ANOVA). Labs e.g. confidence intervals caught or missed over many samples, a p-value's tail area, dragging points to change a regression line.
-- **[Education]** Algebra and Trigonometry 2e, chapters 1–6 (Prerequisites, Equations and Inequalities, Functions, Linear Functions, Polynomial and Rational Functions, Exponential and Logarithmic Functions), sharing Intermediate Algebra 2e's lessons where the sections are the same. Labs e.g. composing and inverting functions, end behaviour and zeros of polynomials, asymptotes of rational functions.
-- **[Education]** Algebra and Trigonometry 2e, chapters 7–13 (The Unit Circle: Sine and Cosine Functions, Periodic Functions, Trigonometric Identities and Equations, Further Applications of Trigonometry, Systems of Equations and Inequalities, Analytic Geometry, Sequences, Probability, and Counting Theory). Labs e.g. the unit circle with a draggable angle drawing the sine and cosine, amplitude, period and phase on sliders, the laws of sines and cosines on a draggable triangle, polar and complex numbers, matrices for systems.
-- **[Education]** Precalculus 2e: the lessons it shares with Algebra and Trigonometry 2e linked (each section checked for differences, what Precalculus adds written as its own lessons), and chapter 12, Introduction to Calculus, new: limits numerically and graphically, continuity, the derivative. Labs e.g. a limit approached in a table and on a Graph, a secant turning into a tangent.
-- **[Education]** Calculus Volume 1, chapters 1–3 (Functions and Graphs, Limits, Derivatives). Labs e.g. ε and δ bands on a Graph, a derivative drawn as the tangent slides along the curve, the derivative rules checked numerically. Exercises check derivatives as equivalent expressions.
-- **[Education]** Calculus Volume 1, chapters 4–6 (Applications of Derivatives, Integration, Applications of Integration). Labs e.g. Newton's method step by step, optimization by dragging, Riemann sums with left, right, midpoint and trapezoid rules converging, areas between curves, volumes of revolution (drawn on the OpenGLView, as in Projection).
-- **[Education]** Calculus Volume 2: chapters 1–2 shared with Volume 1; chapters 3–7 new (Techniques of Integration, Introduction to Differential Equations, Sequences and Series, Power Series, Parametric Equations and Polar Coordinates). Labs e.g. slope fields and Euler's method, partial sums converging or not, Taylor polynomials closing in on a function, parametric and polar curves traced in time.
-- **[Education]** 3D graphs for multivariable calculus: a Graph3D control (or a 3D mode of the Graph) on the OpenGLView, with the painter's-algorithm fallback from Projection when OpenGL is missing:
-  - surfaces z = f(x, y) and their level curves;
-  - curves and surfaces given parametrically;
-  - points, vectors, lines and planes in space;
-  - vector fields;
-  - regions of integration;
-  - turned and zoomed with the mouse, light and dark.
-
-  A Kitchen Sink page, docs and tests.
-- **[Education]** Calculus Volume 3: chapter 1 shared with Volume 2; chapters 2–7 new (Vectors in Space, Vector-Valued Functions, Differentiation of Functions of Several Variables, Multiple Integration, Vector Calculus, Second-Order Differential Equations). Labs e.g. dot and cross products on draggable vectors, a space curve's tangent, normal and binormal, a tangent plane and gradient on a surface, double integrals as stacked boxes, a vector field's flow and curl, a spring with damping.
+  FEATURES.md keeps its history. Then `grep -ri "vp6edu\|prealgebra" vp6 tests docs` finds
+  nothing, no lesson code is left over, the Kitchen Sink still shows every feature, and the
+  suite passes in a fresh venv without vp6edu installed.

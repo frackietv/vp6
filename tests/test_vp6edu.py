@@ -34,7 +34,7 @@ def test_the_mathematics_outline(math):
                         "intermediate-algebra-2e": 12, "algebra-and-trigonometry-2e": 13,
                         "precalculus-2e": 12, "calculus-volume-1": 6, "calculus-volume-2": 7,
                         "calculus-volume-3": 7, "introductory-statistics-2e": 13}
-    assert len(math.lessons()) == 566  # (564 sections, chapter 1's review and test)
+    assert len(math.lessons()) == 586  # (564 sections, each Prealgebra chapter's review and test)
     book = math.books["prealgebra-2e"]
     assert book.chapters[0].title == "Whole Numbers"
     assert [lesson.title for lesson in book.chapters[0].lessons] == [
@@ -44,9 +44,8 @@ def test_the_mathematics_outline(math):
     assert book.licence.name == "CC BY-NC-SA 4.0"
     assert math.books["introductory-statistics-2e"].chapters[-1].title == \
         "F Distribution and One-Way ANOVA"
-    # every lesson is planned until it's written: Prealgebra 2e's chapter 1 is
-    assert [lesson for lesson in math.lessons() if not lesson.planned] == \
-        book.chapters[0].lessons
+    # every lesson is planned until it's written: all of Prealgebra 2e is
+    assert [lesson for lesson in math.lessons() if not lesson.planned] == book.lessons()
 
 
 def test_the_learning_path(math):
@@ -84,8 +83,9 @@ def test_prerequisites_follow_the_path(math):
     assert ids(math.lesson("algebra-and-trigonometry-2e/1.1").prerequisites) == \
         ["math/intermediate-algebra-2e/12.4"]
     earlier = math.all_prerequisites(math.lesson("elementary-algebra-2e/1.1"))
-    assert earlier == [lesson for lesson in math.books["prealgebra-2e"].lessons()
-                       if lesson.kind == "section"]  # (not the chapters' reviews and tests)
+    book = math.books["prealgebra-2e"]  # (the sections, and the last chapter's review and test,
+    assert earlier == [lesson for lesson in book.lessons()  # which the next book follows)
+                       if lesson.kind == "section" or lesson.chapter is book.chapters[-1]]
     # Statistics needs the algebra before it but not trigonometry or calculus
     books = {lesson.book.id for lesson in
              math.all_prerequisites(math.lesson("introductory-statistics-2e/2.1"))}
@@ -433,27 +433,48 @@ def test_try_its_answers():
 def test_the_pilot_chapter(math):
     """Prealgebra 2e's chapter 1, written as the model for the others: five sections, a
     review and a test, each with its parts, 10–20 exercises and a lab."""
-    from vp6edu.answers import generators, load_exercises
-
     chapter = math.books["prealgebra-2e"].chapters[0]
     assert [(lesson.number, lesson.kind, lesson.status) for lesson in chapter.lessons] == [
         ("1.1", "section", "written"), ("1.2", "section", "written"),
         ("1.3", "section", "written"), ("1.4", "section", "written"),
         ("1.5", "section", "written"), ("1-review", "review", "written"),
         ("1-test", "test", "written")]
-    for lesson in chapter.lessons:
-        text = lesson.lesson_md.read_text(encoding="utf-8")
-        makers = generators(load_exercises(lesson.exercises))
-        assert 10 <= len(makers) <= 20, lesson.id
-        assert (lesson.lab / "Form1.py").is_file()
-        assert "```answer" in text and "## Lab" in text
-        before = [each for each in lesson.prerequisites if each.book is lesson.book]
-        for each in before:  # (Be Prepared links back to the lessons it needs)
-            assert f"(lesson:{each.id})" in text or lesson.kind != "section", lesson.id
     assert math.lesson("prealgebra-2e/1.2").prerequisites == [math.lesson("prealgebra-2e/1.1")]
     assert math.lesson("prealgebra-2e/2.1").prerequisites == [math.lesson("prealgebra-2e/1.5")]
-    # and vp6edu-check passes it with many seeds (its labs are run by test_lessons.py)
-    assert edu_check.check(seeds=200) == []
+    # (vp6edu-check passes every written lesson: test_vp6edu_own_subjects_pass_the_check,
+    # and test_lessons.py runs their labs)
+
+
+def test_prealgebra_written_in_full(math):
+    """Every chapter of Prealgebra 2e written as chapter 1 is: its sections, then its review
+    and its practice test (OpenStax's <n>-review-exercises and <n>-practice-test pages),
+    each lesson with its parts, 10–20 exercises and a lab."""
+    from vp6edu.answers import generators, load_exercises
+
+    book = math.books["prealgebra-2e"]
+    assert len(book.chapters) == 11
+    for chapter in book.chapters:
+        *sections, review, test = chapter.lessons
+        n = chapter.number
+        assert all(lesson.kind == "section" for lesson in sections)
+        assert (review.number, review.kind, review.page) == (f"{n}-review", "review",
+                                                             f"{n}-review-exercises")
+        assert (test.number, test.kind, test.page) == (f"{n}-test", "test", f"{n}-practice-test")
+        for lesson in chapter.lessons:
+            check_lesson_parts(math, lesson, generators, load_exercises)
+
+
+def check_lesson_parts(math, lesson, generators, load_exercises):
+    """A written lesson's parts: Try Its, the Lab text, 10–20 makers, a lab form, and (for a
+    section) Be Prepared links back to the lessons before it that it needs."""
+    text = lesson.lesson_md.read_text(encoding="utf-8")
+    makers = generators(load_exercises(lesson.exercises))
+    assert 10 <= len(makers) <= 20, lesson.id
+    assert (lesson.lab / "Form1.py").is_file(), lesson.id
+    assert "```answer" in text and "## Lab" in text, lesson.id
+    before = [each for each in lesson.prerequisites if each.book is lesson.book]
+    for each in before:  # (Be Prepared links back to the lessons it needs)
+        assert f"(lesson:{each.id})" in text or lesson.kind != "section", lesson.id
 
 
 def test_the_command(tmp_path, capsys):

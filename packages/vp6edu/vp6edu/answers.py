@@ -681,6 +681,41 @@ def _literal(node):
     return "other", None
 
 
+def _prime_factors(n: int) -> dict[int, int]:
+    """n's prime factors and their exponents, smallest first."""
+    factors, p = {}, 2
+    while p * p <= n:
+        while n % p == 0:
+            factors[p] = factors.get(p, 0) + 1
+            n //= p
+        p += 1
+    if n > 1:
+        factors[n] = factors.get(n, 0) + 1
+    return factors
+
+
+def _is_prime(n) -> bool:
+    return n >= 2 and _prime_factors(int(n)) == {int(n): 1}
+
+
+def _primes_problem(node) -> str | None:
+    """What keeps a product from being a prime factorization, or None."""
+    if node.op == "mul":
+        return next(filter(None, (_primes_problem(arg) for arg in node.args)), None)
+    if node.op == "pow" and _is_int(node.args[0]) and _is_int(node.args[1]):
+        base, exponent = node.args[0].value, node.args[1].value
+        if exponent < 1:
+            return "The exponents of a prime factorization are counting numbers."
+        node = node.args[0]
+    if _is_int(node):
+        if node.value == 1:
+            return "Leave out 1: it isn't a prime."
+        if not _is_prime(node.value):
+            return f"Right product, but {node.value} isn't prime: factor it further."
+        return None
+    return "Write it as a product of primes, like 2^3 × 3."
+
+
 def _poly(node):
     """A polynomial as {monomial: Fraction}, a monomial a sorted tuple of
     (letter, power); None when the formula isn't one."""
@@ -1283,7 +1318,7 @@ class _NumberReading:
 
 
 NUMBER_FORMS = (None, "any", "integer", "fraction", "simplest", "mixed", "decimal", "percent",
-                "scientific", "simplified")
+                "scientific", "simplified", "primes")
 
 
 class Number(Answer):
@@ -1292,8 +1327,9 @@ class Number(Answer):
     (``"3/4"``, ``"2√3"``, ``"5 cm"``). ``form`` asks for a way of writing it:
     integer, fraction (reduced), simplest (a reduced fraction or mixed
     number), mixed, decimal, percent, scientific (a × 10^n, 1 ≤ a < 10),
-    simplified (roots and fractions simplified), or any (an unworked
-    expression like 2+3 is fine). Without a form the answer must be a
+    simplified (roots and fractions simplified), primes (a whole number's
+    prime factorization: primes and powers of primes multiplied, 2^3 × 3), or
+    any (an unworked expression like 2+3 is fine). Without a form the answer must be a
     single number, a fraction unreduced being right with a note. ``units``
     makes them needed (``"cm"``, ``"km/h"``, ``"$"``); ``convert`` accepts
     the same amount in other units of the kind."""
@@ -1339,6 +1375,9 @@ class Number(Answer):
 
     def _form_text(self, q: Fraction) -> str:
         form = self.form
+        if form == "primes" and q.denominator == 1 and q > 1:
+            return " × ".join(f"{p}^{k}" if k > 1 else f"{p}"
+                              for p, k in _prime_factors(int(q)).items())
         if form == "percent":
             places = _terminating(q * 100)
             return (_decimal_text(q * 100, places) if places is not None
@@ -1445,6 +1484,11 @@ class Number(Answer):
         form, kind, q = self.form, got.kind, got.value
         if form == "any" or got.node is None:
             return None
+        if form == "primes":
+            if _is_int(got.node) and not _is_prime(got.node.value):
+                return f"Write {got.node.value} as a product of primes, like 2^3 × 3.", "form"
+            problem = _primes_problem(got.node)
+            return problem and (problem, "form")
         if kind == "other" and form not in ("simplified",) and (self.rational or form):
             if self.rational:
                 return "Right, but work it out: give a single number.", "unevaluated"

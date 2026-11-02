@@ -1,5 +1,19 @@
 # VP6 features
 
+**Version:** 0.4.74
+**Date:** 2026-11-01
+
+## Education: Prealgebra 2e written in full
+
+- Chapters 2–11 of *Prealgebra 2e* written as chapter 1 is: The Language of Algebra, Integers, Fractions, Decimals, Percents, The Properties of Real Numbers, Solving Linear Equations, Math Models and Geometry, Polynomials, Graphs: 50 sections, each with objectives, Be Prepared, worked examples, Try Its, key concepts, 10–13 exercise makers and a lab, and each chapter's review and practice test (75 lessons in all)
+- Labs for every lesson: an order-of-operations stepper, like-term tiles, balances, a hundred chart with the sieve of Eratosthenes, factor trees, integer counters with neutral pairs, fraction bars and circles, an area model, a zooming decimal number line, long division that marks the repeat, dot plots and dice, a till, interest graphed, the sets of real numbers, a unit converter, an undo machine, a triangle and shapes with draggable corners, boxes and their nets, the box method for binomials, powers of ten, a geoboard, intercepts to drag; a game for each review (with a best score) and a calculator or checker for each test
+- Exercises in chapter 11 place points and lines on a Graph
+- vp6edu 0.1.5: `Number(..., form="primes")` checks a prime factorization (`2^3 × 3^2 × 5`), saying which factor isn't prime
+
+## The education plan moves out
+
+- The backlog now plans the courses' move to a project of their own (no code changes yet): VP6 keeps the Graph, maths in Markdown and `try_forms`, makes the Graph independent of vp6edu, then removes the Education tab, the Lesson window, vp6edu and Prealgebra 2e's lessons; the education project takes them over and delivers lessons by placement tests and a map of skills
+
 **Version:** 0.4.73
 **Date:** 2026-10-27
 
